@@ -97,6 +97,7 @@ type appDeps struct {
 	purchaseReminderRepo           *repository.PurchaseReminderRepository
 	purchaseReminderSvc            *services.PurchaseReminderService
 	timeMachineSvc                 *services.TimeMachineService
+	yearInReviewSvc                *services.YearInReviewService
 	externalToolsRateLimit         gin.HandlerFunc
 	numistaClient                  *services.HTTPNumistaClient
 	deepNomismaClient              *services.HTTPNomismaClient
@@ -232,6 +233,7 @@ func buildDeps(cfg *config.Config) (*appDeps, context.CancelFunc) {
 	deepIdentificationSvc.StartJanitor(backgroundCtx)
 	timeMachineRepo := repository.NewTimeMachineRepository(database.DB)
 	timeMachineSvc := services.NewTimeMachineService(timeMachineRepo)
+	yearInReviewSvc := services.NewYearInReviewService(repository.NewYearInReviewRepository(database.DB), timeMachineSvc)
 	healthRepo := repository.NewHealthRepository(database.DB)
 	healthSvc := services.NewHealthService(healthRepo, logger)
 	auctionWatchBidDigestRepo := repository.NewAuctionWatchBidDigestRepository(database.DB)
@@ -384,6 +386,7 @@ func buildDeps(cfg *config.Config) (*appDeps, context.CancelFunc) {
 		purchaseReminderRepo:           purchaseReminderRepo,
 		purchaseReminderSvc:            purchaseReminderSvc,
 		timeMachineSvc:                 timeMachineSvc,
+		yearInReviewSvc:                yearInReviewSvc,
 		externalToolsRateLimit:         externalToolsRateLimit,
 		numistaClient:                  numistaClient,
 		deepNomismaClient:              deepNomismaClient,

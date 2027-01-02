@@ -188,6 +188,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/stats/year-in-review',
+      name: 'stats-year-in-review',
+      component: () => import('@/pages/YearInReviewPage.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/stats/health',
       name: 'stats-health',
       component: () => import('@/pages/StatsHealthPage.vue'),

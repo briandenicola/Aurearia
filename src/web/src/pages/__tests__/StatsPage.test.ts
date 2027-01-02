@@ -88,4 +88,25 @@ describe('StatsPage', () => {
     expect(store.fetchStats).toHaveBeenCalled()
     expect(wrapper.text()).not.toContain('Quick Capture Draft')
   })
+
+  it('links to the year in review for the last completed year', () => {
+    vi.useFakeTimers({ now: new Date('2027-01-02T12:00:00Z') })
+    store.stats = stats
+
+    const wrapper = mount(StatsPage, {
+      global: {
+        stubs: {
+          PullToRefresh: { template: '<div><slot /></div>' },
+          StatsHeatMap: { template: '<div class="stub-heatmap" />', methods: { fetchDistribution: () => {} } },
+          StatsCoinFlowChart: { template: '<div class="stub-coin-flow" />' },
+          'router-link': { props: ['to'], template: '<a :href="to" v-bind="$attrs"><slot /></a>' },
+        },
+      },
+    })
+
+    const link = wrapper.find('[data-testid="year-in-review-link"]')
+    expect(link.attributes('href')).toBe('/stats/year-in-review')
+    expect(link.text()).toContain('Your 2026 in coins')
+    vi.useRealTimers()
+  })
 })

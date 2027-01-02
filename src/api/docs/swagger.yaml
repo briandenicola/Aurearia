@@ -5587,6 +5587,137 @@ definitions:
       value:
         type: string
     type: object
+  services.YearCoinRef:
+    properties:
+      date:
+        description: Date is the purchase date (YYYY-MM-DD) for acquisitions.
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+    type: object
+  services.YearCountEntry:
+    properties:
+      count:
+        type: integer
+      label:
+        type: string
+    type: object
+  services.YearInReview:
+    properties:
+      auctionsLost:
+        type: integer
+      auctionsWon:
+        type: integer
+      busiestMonth:
+        description: BusiestMonth is 1-12, or 0 when nothing was added.
+        type: integer
+      byCategory:
+        items:
+          $ref: '#/definitions/services.YearCountEntry'
+        type: array
+      byEra:
+        items:
+          $ref: '#/definitions/services.YearCountEntry'
+        type: array
+      byMaterial:
+        items:
+          $ref: '#/definitions/services.YearCountEntry'
+        type: array
+      byMonth:
+        description: ByMonth holds twelve acquisition counts, January first.
+        items:
+          type: integer
+        type: array
+      coinsAdded:
+        type: integer
+      coinsSold:
+        type: integer
+      collectionEnd:
+        type: integer
+      collectionStart:
+        description: |-
+          CollectionStart and CollectionEnd count dated coins owned on the last
+          day of the previous year and of this year.
+        type: integer
+      distinctRulers:
+        type: integer
+      firstAcquisition:
+        $ref: '#/definitions/services.YearCoinRef'
+      hasData:
+        description: HasData is false when the year has no dated acquisitions or sales.
+        type: boolean
+      latestAcquisition:
+        $ref: '#/definitions/services.YearCoinRef'
+      money:
+        $ref: '#/definitions/services.YearInReviewMoney'
+      topMints:
+        items:
+          $ref: '#/definitions/services.YearCountEntry'
+        type: array
+      topRulers:
+        items:
+          $ref: '#/definitions/services.YearCountEntry'
+        type: array
+      undatedCoinCount:
+        description: |-
+          UndatedCoinCount is how many owned coins have no purchase date and so
+          are left out of every figure above.
+        type: integer
+      year:
+        type: integer
+    type: object
+  services.YearInReviewMoney:
+    properties:
+      averagePrice:
+        type: number
+      biggestPurchase:
+        allOf:
+        - $ref: '#/definitions/services.YearCoinRef'
+        description: BiggestPurchase is the highest-priced acquisition, nil when none
+          has a price.
+      biggestPurchasePrice:
+        type: number
+      investedEnd:
+        description: InvestedEnd is the cost basis of the coins held at year end.
+        type: number
+      pricedAcquisitions:
+        description: PricedAcquisitions is how many acquisitions had a purchase price.
+        type: integer
+      realizedGain:
+        description: |-
+          RealizedGain sums sale price minus purchase price over sales that
+          recorded both; RealizedGainSales counts them.
+        type: number
+      realizedGainSales:
+        type: integer
+      returnPercent:
+        description: |-
+          ReturnPercent is UnrealizedGain as a percentage of InvestedEnd; nil when
+          nothing held at year end has a cost basis.
+        type: number
+      soldProceeds:
+        type: number
+      spent:
+        description: Spent is the summed purchase price of the year's acquisitions.
+        type: number
+      unrealizedGain:
+        description: UnrealizedGain is ValueEnd minus InvestedEnd.
+        type: number
+      valueEnd:
+        type: number
+      valueStart:
+        description: |-
+          ValueStart and ValueEnd are the dated collection's value on the last
+          day of the previous year and of this year.
+        type: number
+      valuesFromPurchasePrice:
+        description: |-
+          ValuesFromPurchasePrice counts year-end holdings valued at their purchase
+          price because no valuation was on record, so the UI can say so.
+        type: integer
+    type: object
 info:
   contact: {}
   description: REST API for managing a personal coin collection. Supports coin CRUD,
@@ -16886,6 +17017,33 @@ paths:
       security:
       - BearerAuth: []
       summary: Get the time machine's date range
+      tags:
+      - Stats
+  /stats/year-in-review:
+    get:
+      description: 'Recaps the last completed calendar year of the authenticated user''s
+        collection: coins added and sold, month-by-month activity, top rulers, mints,
+        categories, materials and eras, auction outcomes, and one money summary (spend,
+        value change, return). Coins without a purchase date are left out and counted
+        in undatedCoinCount.'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.YearInReview'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get the year in review
       tags:
       - Stats
   /storage-locations:

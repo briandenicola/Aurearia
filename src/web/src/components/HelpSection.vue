@@ -155,6 +155,7 @@ Constantius II Follis,Roman,Bronze,Follis,Constantius II (337-361 AD),ancient,An
           <li><strong>Health</strong> — Scorecards for missing images, metadata gaps, AI analysis gaps, stale valuations, and cleanup suggestions.</li>
           <li><strong>Value Details and Investment Breakdown</strong> — Value snapshots, allocation, acquisition-year performance, top increases/drops, and stale valuation rows.</li>
           <li><strong>Time Machine</strong> — Scrub back through time to see the collection as it stood on any date.</li>
+          <li><strong>Year in Review</strong> — A swipeable story of last year: coins added, busiest month, top rulers, auctions and one slide of investment figures. Coins without a purchase date are not counted.</li>
           <li><strong>Emperor Tracker</strong> — Optional Roman emperor/figure progress with agent search actions for missing or suggested targets. It lives under <strong>Sets → Emperors</strong>, not Stats, and appears once enabled for your account.</li>
         </ul>
 
