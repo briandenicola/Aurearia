@@ -1,0 +1,42 @@
+import type { YearInReview } from '@/types'
+
+export function yearInReviewFixture(overrides: Partial<YearInReview> = {}): YearInReview {
+  return {
+    year: 2026,
+    hasData: true,
+    coinsAdded: 4,
+    coinsSold: 1,
+    collectionStart: 10,
+    collectionEnd: 13,
+    byMonth: [1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    busiestMonth: 3,
+    firstAcquisition: { id: 11, name: 'Hadrian denarius', date: '2026-01-01' },
+    latestAcquisition: { id: 14, name: 'Athens tetradrachm', date: '2026-12-31' },
+    topRulers: [{ label: 'Hadrian', count: 2 }, { label: 'Augustus', count: 1 }],
+    topMints: [{ label: 'Rome', count: 2 }],
+    byCategory: [{ label: 'Roman', count: 3 }, { label: 'Greek', count: 1 }],
+    byMaterial: [{ label: 'Silver', count: 2 }],
+    byEra: [{ label: 'ancient', count: 4 }],
+    distinctRulers: 2,
+    auctionsWon: 2,
+    auctionsLost: 1,
+    undatedCoinCount: 3,
+    money: {
+      spent: 390,
+      pricedAcquisitions: 3,
+      averagePrice: 130,
+      biggestPurchase: { id: 12, name: 'Hadrian aureus', date: '2026-03-14' },
+      biggestPurchasePrice: 300,
+      valueStart: 1000,
+      valueEnd: 1500,
+      investedEnd: 1200,
+      unrealizedGain: 300,
+      returnPercent: 25,
+      soldProceeds: 160,
+      realizedGain: 60,
+      realizedGainSales: 1,
+      valuesFromPurchasePrice: 2,
+    },
+    ...overrides,
+  }
+}

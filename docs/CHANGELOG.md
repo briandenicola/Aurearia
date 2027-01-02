@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Year in Review** — Stats now opens a swipeable story of last year's
+  collecting: coins added, how the collection grew, the busiest month, top
+  rulers, the type, metal and era mix, the first and last coins of the year,
+  auction wins and losses, and coins sold. Amounts appear on one slide only
+  (spend, value at the start and end of the year, cost basis, unrealized gain,
+  return on cost, sales and realized gain). Sharing uses the standard coin
+  share card with counts and no amounts. Coins without a purchase date are
+  not counted, and the story says how many were left out.
+
 - **CNG auction lots in Add from URL** — `auctions.cngcoins.com` lot links
   now include the estimate, current bid or hammer price, sale name, lot
   number, closing time and lot status, read from the same page with no extra

@@ -196,3 +196,58 @@ export interface TimeMachineBounds {
   latestDate: string
   hasData: boolean
 }
+
+// Year in Review: the recap of the last completed calendar year. Mirrors
+// services.YearInReview in the Go API. Every amount is under `money`; the
+// story shows it on one slide and nowhere else.
+
+export interface YearCoinRef {
+  id: number
+  name: string
+  date: string
+}
+
+export interface YearCountEntry {
+  label: string
+  count: number
+}
+
+export interface YearInReviewMoney {
+  spent: number
+  pricedAcquisitions: number
+  averagePrice: number
+  biggestPurchase: YearCoinRef | null
+  biggestPurchasePrice: number
+  valueStart: number
+  valueEnd: number
+  investedEnd: number
+  unrealizedGain: number
+  returnPercent: number | null
+  soldProceeds: number
+  realizedGain: number
+  realizedGainSales: number
+  valuesFromPurchasePrice: number
+}
+
+export interface YearInReview {
+  year: number
+  hasData: boolean
+  coinsAdded: number
+  coinsSold: number
+  collectionStart: number
+  collectionEnd: number
+  byMonth: number[]
+  busiestMonth: number
+  firstAcquisition: YearCoinRef | null
+  latestAcquisition: YearCoinRef | null
+  topRulers: YearCountEntry[]
+  topMints: YearCountEntry[]
+  byCategory: YearCountEntry[]
+  byMaterial: YearCountEntry[]
+  byEra: YearCountEntry[]
+  distinctRulers: number
+  auctionsWon: number
+  auctionsLost: number
+  undatedCoinCount: number
+  money: YearInReviewMoney
+}

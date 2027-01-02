@@ -325,6 +325,7 @@ const defaultNavItems: NavItem[] = [
       { id: 'stats-value-trends', label: 'Value Details', to: '/stats/value-trends' },
       { id: 'stats-investment-breakdown', label: 'Investment Breakdown', to: '/stats/investment-breakdown' },
       { id: 'stats-time-machine', label: 'Time Machine', to: '/stats/time-machine' },
+      { id: 'stats-year-in-review', label: 'Year in Review', to: '/stats/year-in-review' },
     ],
   },
   {
