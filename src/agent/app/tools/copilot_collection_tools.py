@@ -137,6 +137,7 @@ class CopilotCoin(StrictToolModel):
     weightGrams: float | None = None
     diameterMm: float | None = None
     purchasePrice: float | None = None
+    purchaseDate: Annotated[str, StringConstraints(pattern=r"^\d{4}-\d{2}-\d{2}$")] | None = None
     currentValue: float | None = None
     missingFields: list[Annotated[str, StringConstraints(max_length=100)]] = Field(
         default_factory=list,

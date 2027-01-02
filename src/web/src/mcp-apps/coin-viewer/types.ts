@@ -14,6 +14,7 @@ export interface CoinSummary {
   weightGrams?: number | null
   diameterMm?: number | null
   purchasePrice?: number | null
+  purchaseDate?: string | null
   currentValue?: number | null
   missingFields?: string[] | null
 }

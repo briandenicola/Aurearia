@@ -986,3 +986,11 @@ def test_completed_specialist_replay_fixture_is_explicit_and_bounded():
     assert completed_tool["tool_call_id"] == "call_specialist_01"
     assert completed_tool["truncated"] is False
     SpecialistResult.model_validate(completed_tool["result"])
+
+
+def test_get_coin_result_accepts_go_purchase_date_and_rejects_timestamps():
+    coin = {"id": 1, "name": "Dated Denarius", "purchaseDate": "2024-03-09"}
+    assert RESULT_MODELS["get_coin"].model_validate({"coin": coin}).coin.purchaseDate == "2024-03-09"
+    assert RESULT_MODELS["get_coin"].model_validate({"coin": {"id": 2, "name": "Undated"}}).coin.purchaseDate is None
+    with pytest.raises(ValidationError):
+        RESULT_MODELS["get_coin"].model_validate({"coin": {**coin, "purchaseDate": "2024-03-09T00:00:00Z"}})
