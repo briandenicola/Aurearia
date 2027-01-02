@@ -14,7 +14,7 @@
 
       <div v-if="!providerConfigured" class="shrink-0 flex items-center gap-2 border-b border-status-warning-border bg-status-warning-bg px-4 py-3 text-body text-warning">
         <AlertTriangle :size="16" />
-        <span>AI provider not configured. <a href="/admin" class="font-semibold text-gold underline" @click="$emit('close')">Go to Admin Settings</a> to select Anthropic or Ollama.</span>
+        <span>AI provider not configured. <a href="/admin" class="font-semibold text-gold underline" @click="$emit('close')">Go to Admin Settings</a> to select Anthropic, Ollama or an OpenAI-compatible server.</span>
       </div>
 
       <div ref="messagesEl" class="flex flex-1 flex-col gap-3 overflow-y-auto p-4">

@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import {
   getAppSettings, getAppSettingDefaults, updateAppSettings, getOllamaStatus,
   getAnthropicModels, getCoinSearchPrompt, getCoinShowsPrompt, getValuationPrompt,
-  testAnthropicConnection, testSearXNGConnection,
+  testAnthropicConnection, testSearXNGConnection, getAIStatus,
 } from '@/api/client'
 import type { AnthropicModel } from '@/api/client'
 import type { AppSettings } from '@/types'
@@ -154,6 +154,15 @@ export function useAdminConfig() {
   const anthropicTestResult = ref('')
   const anthropicTestOk = ref(false)
   let savedAnthropicAPIKey = ''
+
+  // OpenAI-compatible: the test checks the saved configuration through
+  // /ai-status, so unsaved edits would test the old values.
+  const openaiCompatTesting = ref(false)
+  const openaiCompatTestResult = ref('')
+  const openaiCompatTestOk = ref(false)
+  const openaiCompatKeys = ['AIProvider', 'OpenAICompatURL', 'OpenAICompatModel', 'OpenAICompatAPIKey'] as const
+  let savedOpenAICompat = ''
+  const openaiCompatSnapshot = () => JSON.stringify(openaiCompatKeys.map((key) => settings.value[key] ?? ''))
   const anthropicModels = ref<AnthropicModel[]>([
     { id: 'claude-opus-5-5', name: 'Claude Opus 5.5' },
     { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5' },
@@ -196,6 +205,7 @@ export function useAdminConfig() {
       settingDefaults.value = { ...settingDefaults.value, ...defaultsRes.data }
       settings.value = { ...settings.value, ...settingsRes.data }
       savedAnthropicAPIKey = settings.value.AnthropicAPIKey ?? ''
+      savedOpenAICompat = openaiCompatSnapshot()
       legacyAuctionAlertSettingKeys.forEach(key => {
         delete settings.value[key]
       })
@@ -305,6 +315,7 @@ export function useAdminConfig() {
       const entries = Object.entries(settings.value).map(([key, value]) => ({ key, value: String(value) }))
       await updateAppSettings(entries)
       savedAnthropicAPIKey = settings.value.AnthropicAPIKey ?? ''
+      savedOpenAICompat = openaiCompatSnapshot()
       settingsMsg.value = 'Settings saved'
       availSettingsMsg.value = 'Settings saved'
       auctionSettingsMsg.value = 'Settings saved'
@@ -370,6 +381,26 @@ export function useAdminConfig() {
     }
   }
 
+  async function testOpenaiCompatConn() {
+    if (openaiCompatSnapshot() !== savedOpenAICompat) {
+      openaiCompatTestOk.value = false
+      openaiCompatTestResult.value = 'Save AI settings before testing the server.'
+      return
+    }
+    openaiCompatTesting.value = true
+    openaiCompatTestResult.value = ''
+    try {
+      const res = await getAIStatus()
+      openaiCompatTestOk.value = res.data.available
+      openaiCompatTestResult.value = res.data.message
+    } catch {
+      openaiCompatTestOk.value = false
+      openaiCompatTestResult.value = 'Failed to check the OpenAI-compatible server'
+    } finally {
+      openaiCompatTesting.value = false
+    }
+  }
+
   async function testSearxngConn() {
     searxngTesting.value = true
     searxngTestResult.value = ''
@@ -425,6 +456,10 @@ export function useAdminConfig() {
     loadSettings,
     saveSettings,
     testOllamaConnection,
+    openaiCompatTesting,
+    openaiCompatTestResult,
+    openaiCompatTestOk,
+    testOpenaiCompatConn,
     testAnthropicConn,
     testSearxngConn,
     cleanup() {

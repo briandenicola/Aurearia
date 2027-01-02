@@ -209,8 +209,8 @@ AGENT_ALLOW_LOCAL_OUTBOUND=true
 | `CORS_ORIGINS` | *(WebAuthn origins + localhost)* | Comma-separated list of allowed CORS origins. Falls back to `WEBAUTHN_ORIGIN` values plus `http://localhost:5173` and `http://localhost:8080` |
 | `AGENT_LOG_LEVEL` | `INFO` | Python agent log level |
 | `AGENT_DEBUG` | `false` | Enable debug mode on the agent container (exposes `/docs` endpoint) |
-| `AGENT_SEARXNG_URL` | — | SearXNG instance URL for Ollama web search (required when using Ollama provider) |
-| `AGENT_TRUSTED_OUTBOUND_ORIGINS` | `http://app:8080` in Compose | Comma-separated exact origins the Python agent may call for Ollama, SearXNG, and collection tools. |
+| `AGENT_SEARXNG_URL` | — | SearXNG instance URL for web search with the Ollama or OpenAI-compatible provider |
+| `AGENT_TRUSTED_OUTBOUND_ORIGINS` | `http://app:8080` in Compose | Comma-separated exact origins the Python agent may call for Ollama, an OpenAI-compatible server, SearXNG, and collection tools. The OpenAI-compatible base URL's origin (for example `http://vllm:8000`) must be listed. |
 | `AGENT_ALLOW_LOCAL_OUTBOUND` | `false` | Set `true` only for explicit local development when trusted origins include localhost/private service endpoints. |
 | `TRUSTED_PROXIES` / `GIN_TRUSTED_PROXIES` | *(required in `GIN_MODE=release`)* | Comma-separated proxy IPs/CIDRs whose `X-Forwarded-*` headers the Go API should trust. Use the exact reverse-proxy IP/CIDR, `none` only when no reverse proxy is present, and never `0.0.0.0/0`. |
 
@@ -459,7 +459,7 @@ After deploying, complete the initial setup:
 
 1. **Register the first account** — navigate to your app URL and click **Register**. The first user to register automatically becomes the **admin**. Do this from a trusted network before opening the site broadly.
 2. **Set registration mode** — public-facing deployments should not remain open by default. The `RegistrationMode` admin setting supports `closed`, `invite`, or `open` registration. Use `invite` for beta, `closed` for private/home deployments after admin creation, and `open` only if you intentionally accept public signups and have monitoring enabled.
-3. **Configure AI** — go to **Admin → AI Configuration** and select your AI Provider. Choose **Anthropic** (recommended) and enter your API key, or select **Ollama** for self-hosted models.
+3. **Configure AI** — go to **Admin → AI Configuration** and select your AI Provider. Choose **Anthropic** (recommended) and enter your API key, select **Ollama** for self-hosted models, or select **OpenAI-compatible** for any server that speaks the OpenAI chat API (vLLM, llama.cpp server, LM Studio, LocalAI or a hosted endpoint).
 4. **System Settings** — go to **Admin → System Settings** to set the log level, public app URL, and Numista API key for catalog lookups.
 5. **Start adding coins** — see the [Getting Started Guide](getting-started.md) for details on adding coins and using AI analysis.
 
@@ -641,13 +641,18 @@ These settings are stored in the database and configured through the **Admin** U
 
 | Setting | Default | Description |
 |---|---|---|
-| AIProvider | — | Explicit provider choice: `anthropic` or `ollama` (must be set before agent features work) |
+| AIProvider | — | Explicit provider choice: `anthropic`, `ollama` or `openai_compatible` (must be set before agent features work) |
 | AnthropicAPIKey | — | API key for Claude models |
 | AnthropicModel | — | Claude model (e.g., `claude-sonnet-5`) |
 | OllamaURL | `http://localhost:11434` | Ollama server URL |
 | OllamaModel | `llava` | Vision model name |
 | OllamaTimeout | `300` | Request timeout in seconds |
-| SearXNGURL | — | SearXNG search engine URL (required for Ollama web search) |
+| SearXNGURL | — | SearXNG search engine URL (required for web search with Ollama or OpenAI-compatible) |
+| OpenAICompatURL | — | OpenAI-compatible API root, usually ending in `/v1` (for example `http://vllm:8000/v1`) |
+| OpenAICompatModel | — | Model name as the server lists it; use a vision model for image analysis and text extraction |
+| OpenAICompatAPIKey | — | Optional bearer key, for servers that require one |
+| OpenAICompatTimeout | `300` | Text extraction request timeout in seconds |
+| OpenAICompatToolsEnabled | `false` | Set when the model handles tool calls; Coin Copilot refuses to run until it is on |
 | NumistaAPIKey | — | Numista catalog API key |
 | NumistaSearchTTLHours | `24` | Search-cache TTL, integer 1–720 hours |
 | NumistaDetailTTLHours | `168` | Detail-cache TTL, integer 1–2160 hours |
@@ -794,6 +799,12 @@ Use this gate before inviting beta users or pointing public DNS at the host.
 - Check that the Ollama server is reachable from the container (use `host.docker.internal` if Ollama runs on the host)
 - Verify the configured model is pulled (`ollama pull llava`)
 - Increase `OllamaTimeout` in Admin settings for slower hardware
+
+### OpenAI-compatible server not working
+- Add the base URL's origin to `AGENT_TRUSTED_OUTBOUND_ORIGINS`; otherwise the agent rejects the request
+- **Test Server** in Admin lists the server's `/models` and looks for the configured model name
+- A listed model may still not accept images; choose a vision model for coin analysis and text extraction
+- Coin Copilot reports unsupported until **Model supports tool calls** is turned on
 
 ### AI agent not responding
 - Check that the agent container is running (`docker compose logs agent`)

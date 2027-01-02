@@ -11,6 +11,11 @@ export interface AppSettings extends Partial<NumistaSettings> {
   TextExtractionPrompt: string
   OllamaTimeout: string
   SearXNGURL: string
+  OpenAICompatURL?: string
+  OpenAICompatModel?: string
+  OpenAICompatAPIKey?: string
+  OpenAICompatTimeout?: string
+  OpenAICompatToolsEnabled?: string
   LogLevel: string
   PublicAppURL?: string
   DealerSearchSources?: string
