@@ -1,0 +1,33 @@
+name: Promotion Guard
+
+# docker-publish.yml does not build images: on a push to main it re-tags the
+# image built for the merge commit's second parent, which must be a beta commit
+# that docker-publish-beta.yml already built. A pull request into main from any
+# other branch (a side branch, or a Dependabot security update, which GitHub
+# always opens against the default branch) merges a commit that has no image,
+# and the release fails with "not found". This stops that before the merge.
+# No code runs and nothing is checked out.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions: {}
+
+jobs:
+  source-is-beta:
+    name: Promotion comes from beta
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require beta from this repository as the head branch
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REF" != "beta" ] || [ "$HEAD_REPO" != "$BASE_REPO" ]; then
+            echo "::error::Pull requests into main must come from beta in ${BASE_REPO} (this one is ${HEAD_REPO}:${HEAD_REF}). Retarget the change to beta, merge it there, then open beta -> main and merge with a merge commit."
+            exit 1
+          fi
+          echo "Promotion from ${HEAD_REPO}:${HEAD_REF}. Merge with a merge commit so the release re-tags the beta images."
