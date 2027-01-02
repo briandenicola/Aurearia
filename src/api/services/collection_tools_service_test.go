@@ -3,6 +3,7 @@ package services
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/briandenicola/ancient-coins-api/models"
 	"github.com/briandenicola/ancient-coins-api/repository"
@@ -178,5 +179,37 @@ func TestSearchMyCollection_MatchesAdminDefinedCategory(t *testing.T) {
 	}
 	if len(results) != 1 || results[0].Name != "Celtic Stater" {
 		t.Fatalf("expected only the Celtic coin to match, got %+v", results)
+	}
+}
+
+func TestGetCoinIncludesPurchaseDateAsCalendarDate(t *testing.T) {
+	service, userID := setupCollectionToolsServiceTest(t)
+
+	purchased := time.Date(2024, time.March, 9, 23, 30, 0, 0, time.UTC)
+	dated := models.Coin{Name: "Dated Denarius", UserID: userID, Category: models.CategoryRoman, PurchaseDate: &purchased}
+	undated := models.Coin{Name: "Undated Follis", UserID: userID, Category: models.CategoryRoman}
+	for _, coin := range []*models.Coin{&dated, &undated} {
+		if err := service.coinRepo.Create(coin); err != nil {
+			t.Fatalf("failed to create coin: %v", err)
+		}
+	}
+
+	got, err := service.GetCoin(userID, dated.ID)
+	if err != nil {
+		t.Fatalf("get coin failed: %v", err)
+	}
+	if got.PurchaseDate == nil || *got.PurchaseDate != "2024-03-09" {
+		t.Fatalf("expected purchaseDate 2024-03-09, got %v", got.PurchaseDate)
+	}
+
+	got, err = service.GetCoin(userID, undated.ID)
+	if err != nil {
+		t.Fatalf("get coin failed: %v", err)
+	}
+	if got.PurchaseDate != nil {
+		t.Fatalf("expected no purchaseDate, got %q", *got.PurchaseDate)
+	}
+	if !containsMissingField(got.MissingFields, "purchaseDate") {
+		t.Fatalf("expected undated coin to report missing purchaseDate, got %#v", got.MissingFields)
 	}
 }

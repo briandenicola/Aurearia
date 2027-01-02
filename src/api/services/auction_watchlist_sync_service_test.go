@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/briandenicola/ancient-coins-api/models"
 	"github.com/briandenicola/ancient-coins-api/repository"
@@ -63,7 +64,7 @@ viewVars = {
         "status":"active","_detail_url":"/lots/view/4-ACTIVE/active-lot",
         "timed_auction_bid":{"amount":"90.00","registration":{"customer":{"row_id":"` + ourCustomerRowID + `"}}},
         "absentee_bid":{"max_bid":"200.00"},
-        "auction":{"row_id":"4-SALE","title":"Sale","currency_code":"USD","effective_end_time":"2027-01-01T00:00:00Z"}
+        "auction":{"row_id":"4-SALE","title":"Sale","currency_code":"USD","effective_end_time":"` + cngFixtureEndTime() + `"}
       },
       {
         "row_id":"4-WON","lot_number":2,"title":"Won Lot","starting_price":"100.00",
@@ -450,7 +451,7 @@ viewVars = {
         "status":"active","_detail_url":"/lots/view/4-ACTIVE/julia-domna",
         "timed_auction_bid":{"amount":"90.00","registration":{"customer":{"row_id":"4-OTHERCUSTOMER"}}},
         ` + absentee + `
-        "auction":{"row_id":"4-SALE","title":"Keystone 17","currency_code":"USD","effective_end_time":"2027-01-01T00:00:00Z"}
+        "auction":{"row_id":"4-SALE","title":"Keystone 17","currency_code":"USD","effective_end_time":"` + cngFixtureEndTime() + `"}
       }
     ]
   }
@@ -597,7 +598,7 @@ viewVars = {
         "status":"active","_detail_url":"/lots/view/4-ACTIVE/persia-siglos",
         "timed_auction_bid":{"amount":"90.00","registration":{"customer":{"row_id":"` + winningCustomer + `"}}},
         "absentee_bid":{"max_bid":"200.00"},
-        "auction":{"row_id":"4-SALE","title":"Keystone 18","currency_code":"USD","effective_end_time":"2027-01-01T00:00:00Z"}
+        "auction":{"row_id":"4-SALE","title":"Keystone 18","currency_code":"USD","effective_end_time":"` + cngFixtureEndTime() + `"}
       }
     ]
   }
@@ -826,7 +827,7 @@ func TestAuctionWatchlistSyncService_NumisBidsNeverReportsOutbid(t *testing.T) {
 			w.Write([]byte(`{"status":"success"}`))
 		case "/watchlist":
 			w.Write([]byte(`<div class="heading"><b>My Watch List</b></div>
-<div class="togglewatch" id="10749">Test House Sale (20 Apr 2027)</div>
+<div class="togglewatch" id="10749">Test House Sale (` + numisbidsFixtureSaleDate() + `)</div>
 <div class="browse 10749 watch9900001" style="height: 360px;">
   <span class="lot"><a href="/sale/10749/lot/10003">Lot 10003</a></span>
   <span class="summary"><a href="/sale/10749/lot/10003">GREEK Coin</a></span>
@@ -889,4 +890,16 @@ func TestAuctionWatchlistSyncService_NumisBidsNeverReportsOutbid(t *testing.T) {
 	if outbidCount != 0 {
 		t.Errorf("NumisBids sync raised %d outbid notification(s), want 0", outbidCount)
 	}
+}
+
+// cngFixtureEndTime keeps CNG fixture sales open relative to the clock. A
+// fixed date turns every lot "Closed" once that date passes.
+func cngFixtureEndTime() string {
+	return time.Now().UTC().Add(30 * 24 * time.Hour).Truncate(time.Second).Format(time.RFC3339)
+}
+
+// numisbidsFixtureSaleDate keeps the NumisBids fixture sale in the future,
+// in the "2 Jan 2006" form the watchlist parser reads.
+func numisbidsFixtureSaleDate() string {
+	return time.Now().UTC().Add(30 * 24 * time.Hour).Format("2 Jan 2006")
 }

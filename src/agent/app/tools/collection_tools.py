@@ -111,7 +111,7 @@ def build_collection_tools(tools_base_url: str, internal_token: str) -> list[Str
         Returns:
             JSON string with array of matching coins, each with: id, name, category,
             era, ruler, denomination, material, grade, weightGrams, diameterMm,
-            purchasePrice, currentValue, missingFields.
+            purchasePrice, purchaseDate (YYYY-MM-DD), currentValue, missingFields.
         """
         result = await _http_post("search_my_collection", {"query": query, "limit": limit})
         if "error" in result:
@@ -130,7 +130,7 @@ def build_collection_tools(tools_base_url: str, internal_token: str) -> list[Str
         Returns:
             JSON string with coin details: id, name, category, era, ruler,
             denomination, material, grade, weightGrams, diameterMm, purchasePrice,
-            currentValue, missingFields.
+            purchaseDate (YYYY-MM-DD), currentValue, missingFields.
         """
         result = await _http_post("get_coin", {"coin_id": coin_id})
         if "error" in result:
