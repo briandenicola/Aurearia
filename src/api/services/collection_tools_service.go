@@ -37,6 +37,9 @@ type CollectionCoinSummary struct {
 	WeightGrams   *float64 `json:"weightGrams,omitempty"`
 	DiameterMm    *float64 `json:"diameterMm,omitempty"`
 	PurchasePrice *float64 `json:"purchasePrice,omitempty"`
+	// PurchaseDate is a calendar date (YYYY-MM-DD) so tool callers do not
+	// have to interpret a timestamp or time zone.
+	PurchaseDate  *string  `json:"purchaseDate,omitempty"`
 	CurrentValue  *float64 `json:"currentValue,omitempty"`
 	MissingFields []string `json:"missingFields,omitempty"`
 }
@@ -711,9 +714,18 @@ func toCoinSummary(coin models.Coin) CollectionCoinSummary {
 		WeightGrams:   coin.WeightGrams,
 		DiameterMm:    coin.DiameterMm,
 		PurchasePrice: coin.PurchasePrice,
+		PurchaseDate:  summaryDate(coin.PurchaseDate),
 		CurrentValue:  coin.CurrentValue,
 		MissingFields: missingFieldsForCoin(coin),
 	}
+}
+
+func summaryDate(value *time.Time) *string {
+	if value == nil || value.IsZero() {
+		return nil
+	}
+	formatted := value.Format("2006-01-02")
+	return &formatted
 }
 
 var missingFieldNames = []string{
