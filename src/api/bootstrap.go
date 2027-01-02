@@ -209,13 +209,11 @@ func validateProductionAgentConfig(cfg *config.Config, logger *services.Logger) 
 }
 
 func checkOllamaAtStartup(settings *services.SettingsService, logger *services.Logger) {
-	ollamaURL := settings.GetSetting(services.SettingOllamaURL)
-	ollamaModel := settings.GetSetting(services.SettingOllamaModel)
-	svc := services.NewOllamaService(ollamaURL, 10, logger)
-	available, msg := svc.CheckModel(ollamaModel)
+	target := settings.ResolveVisionTarget(10, logger)
+	available, msg := target.Extractor.CheckModel(target.Model)
 	if available {
-		logger.Info("startup", "Ollama: %s", msg)
+		logger.Info("startup", "%s: %s", target.Provider, msg)
 		return
 	}
-	logger.Warn("startup", "Ollama: %s — AI features will be unavailable until resolved", msg)
+	logger.Warn("startup", "%s: %s — AI features will be unavailable until resolved", target.Provider, msg)
 }

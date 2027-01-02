@@ -188,3 +188,40 @@ func TestAIStatusReturnsUnavailableWhenOllamaModelMissing(t *testing.T) {
 		t.Errorf("available = %v, want false", body["available"])
 	}
 }
+
+func TestAIStatusChecksTheOpenAICompatibleModelList(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/models" || r.Header.Get("Authorization") != "Bearer sk-local" {
+			t.Errorf("unexpected request %s auth=%q", r.URL.Path, r.Header.Get("Authorization"))
+		}
+		w.Write([]byte(`{"data":[{"id":"qwen2.5-vl"}]}`))
+	}))
+	defer server.Close()
+
+	db := setupAIStatusHandlerDB(t)
+	settingsSvc := services.NewSettingsService(repository.NewSettingsRepository(db))
+	for key, value := range map[string]string{
+		services.SettingAIProvider:         services.ProviderOpenAICompatible,
+		services.SettingOpenAICompatURL:    server.URL + "/v1",
+		services.SettingOpenAICompatAPIKey: "sk-local",
+		services.SettingOpenAICompatModel:  "qwen2.5-vl",
+	} {
+		if err := settingsSvc.SetSetting(key, value); err != nil {
+			t.Fatalf("set %s: %v", key, err)
+		}
+	}
+	handler := NewAnalysisHandler(nil, nil, settingsSvc, services.NewLogger(100))
+
+	body := aiStatusRequest(t, handler)
+	if body["available"] != true || body["provider"] != "openai_compatible" || body["model"] != "qwen2.5-vl" {
+		t.Fatalf("body = %v, want available openai_compatible qwen2.5-vl", body)
+	}
+
+	if err := settingsSvc.SetSetting(services.SettingOpenAICompatModel, "not-served"); err != nil {
+		t.Fatalf("set model: %v", err)
+	}
+	body = aiStatusRequest(t, handler)
+	if body["available"] != false {
+		t.Fatalf("body = %v, want unavailable for an unlisted model", body)
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
+	"net/url"
 	"regexp"
 	"sort"
 	"strconv"
@@ -62,6 +63,11 @@ const (
 	SettingCoinShowsPrompt                    = "CoinShowsPrompt"
 	SettingValuationPrompt                    = "ValuationPrompt"
 	SettingSearXNGURL                         = "SearXNGURL"
+	SettingOpenAICompatURL                    = "OpenAICompatURL"
+	SettingOpenAICompatModel                  = "OpenAICompatModel"
+	SettingOpenAICompatAPIKey                 = "OpenAICompatAPIKey"
+	SettingOpenAICompatTimeout                = "OpenAICompatTimeout"
+	SettingOpenAICompatToolsEnabled           = "OpenAICompatToolsEnabled"
 	SettingPushoverAppToken                   = "PushoverAppToken"
 	SettingWishlistCheckEnabled               = "WishlistCheckEnabled"
 	SettingWishlistCheckInterval              = "WishlistCheckInterval"
@@ -209,6 +215,11 @@ var settingDefaults = map[string]string{
 	SettingCoinShowsPrompt:                    "",
 	SettingValuationPrompt:                    "",
 	SettingSearXNGURL:                         "",
+	SettingOpenAICompatURL:                    "",
+	SettingOpenAICompatModel:                  "",
+	SettingOpenAICompatAPIKey:                 "",
+	SettingOpenAICompatTimeout:                "300",
+	SettingOpenAICompatToolsEnabled:           "false",
 	SettingPushoverAppToken:                   "",
 	SettingWishlistCheckEnabled:               "false",
 	SettingWishlistCheckInterval:              "120",
@@ -565,6 +576,15 @@ func (s *SettingsService) SetSetting(key, value string) error {
 		}
 		value = normalized
 	}
+	if key == SettingOpenAICompatURL {
+		value = strings.TrimRight(strings.TrimSpace(value), "/")
+		if err := ValidateOpenAICompatURL(value); err != nil {
+			return err
+		}
+	}
+	if key == SettingOpenAICompatToolsEnabled && value != "true" {
+		value = "false"
+	}
 	if IsTimezoneSetting(key) {
 		value = strings.TrimSpace(value)
 		if err := ValidateTimezoneSetting(value); err != nil {
@@ -670,11 +690,18 @@ func (s *SettingsService) SyncLogLevel(logger *Logger) {
 	logger.SetLevel(level)
 }
 
+// Provider identifiers stored in SettingAIProvider and sent to the agent.
+const (
+	ProviderAnthropic        = "anthropic"
+	ProviderOllama           = "ollama"
+	ProviderOpenAICompatible = "openai_compatible"
+)
+
 // ResolveLLMConfig reads AI provider settings and returns a configured LLMConfig.
 func (s *SettingsService) ResolveLLMConfig() (LLMConfig, error) {
 	provider := s.GetSetting(SettingAIProvider)
 	if provider == "" {
-		return LLMConfig{}, fmt.Errorf("AI provider not configured. Please select Anthropic or Ollama in Admin Settings.")
+		return LLMConfig{}, fmt.Errorf("AI provider not configured. Please select Anthropic, Ollama or an OpenAI-compatible server in Admin Settings.")
 	}
 
 	cfg := LLMConfig{
@@ -682,19 +709,50 @@ func (s *SettingsService) ResolveLLMConfig() (LLMConfig, error) {
 	}
 
 	switch provider {
-	case "anthropic":
+	case ProviderAnthropic:
 		cfg.APIKey = s.GetSetting(SettingAnthropicAPIKey)
 		cfg.Model = s.GetSetting(SettingAnthropicModel)
 		if cfg.APIKey == "" {
 			return LLMConfig{}, fmt.Errorf("Anthropic API key is required")
 		}
-	case "ollama":
+	case ProviderOllama:
 		cfg.Model = s.GetSetting(SettingOllamaModel)
 		cfg.OllamaURL = s.GetSetting(SettingOllamaURL)
 		cfg.SearXNGURL = s.GetSetting(SettingSearXNGURL)
+	case ProviderOpenAICompatible:
+		cfg.BaseURL = s.GetSetting(SettingOpenAICompatURL)
+		cfg.Model = s.GetSetting(SettingOpenAICompatModel)
+		cfg.APIKey = s.GetSetting(SettingOpenAICompatAPIKey)
+		cfg.SearXNGURL = s.GetSetting(SettingSearXNGURL)
+		cfg.ToolsEnabled = s.GetSetting(SettingOpenAICompatToolsEnabled) == "true"
+		if cfg.BaseURL == "" || cfg.Model == "" {
+			return LLMConfig{}, fmt.Errorf("OpenAI-compatible base URL and model are required")
+		}
 	default:
 		return LLMConfig{}, fmt.Errorf("unknown AI provider: %s", provider)
 	}
 
 	return cfg, nil
+}
+
+// settingInt parses a numeric setting, returning 0 when it is blank or invalid
+// so callers fall back to their own default.
+func settingInt(value string) int {
+	n, err := strconv.Atoi(strings.TrimSpace(value))
+	if err != nil {
+		return 0
+	}
+	return n
+}
+
+// ValidateOpenAICompatURL accepts an empty value or an http(s) URL with a host.
+func ValidateOpenAICompatURL(value string) error {
+	if value == "" {
+		return nil
+	}
+	parsed, err := url.Parse(value)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return fmt.Errorf("OpenAI-compatible base URL must be an http(s) URL with a host, such as http://localhost:8000/v1")
+	}
+	return nil
 }

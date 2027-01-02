@@ -4707,7 +4707,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Returns whether the configured AI provider (Anthropic or Ollama) is usable for coin analysis.",
+                "description": "Returns whether the configured AI provider (Anthropic, Ollama or an OpenAI-compatible server) is usable for coin analysis. For an OpenAI-compatible server, available means the configured model is listed by its /models endpoint.",
                 "produces": [
                     "application/json"
                 ],
