@@ -27,7 +27,13 @@ from langgraph.graph import END, StateGraph
 
 from app.config import settings
 from app.llm.content import extract_search_text, extract_text_content
-from app.llm.provider import create_search_agent, get_chat_model, get_search_model, get_structured_model
+from app.llm.provider import (
+    create_search_agent,
+    get_chat_model,
+    get_search_model,
+    get_structured_model,
+    uses_local_search,
+)
 from app.llm.retry import ainvoke_with_retry
 from app.models.requests import AlertDiscoveryRequest, ComparablesSearchRequest, LLMConfig
 from app.models.responses import (
@@ -191,7 +197,7 @@ async def _search_dealer_pages(
             "Search multiple dealer sites and report all URLs you find."
         ),
     ]
-    if llm_config.provider == "ollama":
+    if uses_local_search(llm_config):
         search_agent = create_search_agent(llm_config)
         result = await search_agent.ainvoke({"messages": messages})
         last_msg = result["messages"][-1]

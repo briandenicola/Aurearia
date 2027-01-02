@@ -16,7 +16,7 @@ from urllib.parse import urlparse
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langgraph.graph import END, StateGraph
 
-from app.llm.provider import create_search_agent, get_chat_model, get_search_model
+from app.llm.provider import create_search_agent, get_chat_model, get_search_model, uses_local_search
 from app.llm.retry import ainvoke_with_retry
 from app.models.requests import LLMConfig, UserContext
 from app.safety import with_safety
@@ -155,7 +155,7 @@ def create_coin_show_team(
     logger.debug("Coin shows prompt (%d chars): %.80s...", len(base_search_prompt), base_search_prompt)
 
     model = get_chat_model(llm_config)
-    use_react_agent = llm_config.provider == "ollama"
+    use_react_agent = uses_local_search(llm_config)
     if use_react_agent:
         search_agent = create_search_agent(llm_config)
     else:

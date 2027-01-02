@@ -27,6 +27,7 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 from anthropic import APIError as AnthropicAPIError
 from ollama import ResponseError as OllamaResponseError
+from openai import APIError as OpenAIAPIError
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -134,7 +135,7 @@ _WARNING_CODES: dict[str, ProviderWarningCode] = {
 # Failures of an outside service (network, HTTP, model API). Anything else a
 # provider raises is a defect and must propagate instead of being reported to
 # the model as an unavailable source.
-_EXTERNAL_PROVIDER_ERRORS = (httpx.HTTPError, OSError, AnthropicAPIError, OllamaResponseError)
+_EXTERNAL_PROVIDER_ERRORS = (httpx.HTTPError, OSError, AnthropicAPIError, OllamaResponseError, OpenAIAPIError)
 
 
 def _log_degraded_provider(capability: str, provider: str, status: str, exc: BaseException) -> None:

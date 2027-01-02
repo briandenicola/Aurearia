@@ -1,4 +1,4 @@
-"""LLM provider factory — selects Anthropic or Ollama based on request config."""
+"""LLM provider factory — selects Anthropic, Ollama or an OpenAI-compatible server per request."""
 
 import logging
 from collections.abc import Iterable
@@ -44,8 +44,29 @@ def get_chat_model(config: LLMConfig) -> BaseChatModel:
             model=model_name,
             base_url=base_url,
         )
+    elif config.provider == "openai_compatible":
+        from langchain_openai import ChatOpenAI
+
+        if not config.model or not config.base_url:
+            raise ValueError("OpenAI-compatible provider needs a model and a base URL")
+        logger.debug("Creating OpenAI-compatible model: %s at %s", config.model, config.base_url)
+        # Many self-hosted servers accept any key; the client still requires one.
+        return ChatOpenAI(
+            model=config.model,
+            base_url=config.base_url,
+            api_key=config.api_key or "not-needed",
+        )
     else:
         raise ValueError(f"Unknown LLM provider: {config.provider}")
+
+
+def uses_local_search(config: LLMConfig) -> bool:
+    """Whether web search runs through our SearXNG tool rather than the provider.
+
+    Only Anthropic searches server-side. Every other provider gets the SearXNG
+    ReAct agent from `create_search_agent`, and needs `searxng_url` for it.
+    """
+    return config.provider != "anthropic"
 
 
 def get_structured_model(config: LLMConfig, schema: type | dict[str, Any]) -> Runnable:
@@ -55,11 +76,11 @@ def get_structured_model(config: LLMConfig, schema: type | dict[str, Any]) -> Ru
     `get_chat_model`/`get_search_model`. Anthropic uses tool-based structured
     output (`method="function_calling"`, its reliable default), except models
     that reject forced tool use, which use Anthropic structured outputs
-    (`method="json_schema"`); Ollama uses
-    its JSON/schema format mode (`method="json_schema"`), which is
-    considerably less reliable across models and MUST be treated by callers
-    as something that can return `parsing_error` or malformed output rather
-    than a guaranteed-conformant object.
+    (`method="json_schema"`); Ollama and OpenAI-compatible servers use
+    their JSON/schema format mode (`method="json_schema"`), which is
+    considerably less reliable across models and servers and MUST be treated
+    by callers as something that can return `parsing_error` or malformed
+    output rather than a guaranteed-conformant object.
 
     `include_raw=True` so a caller can inspect the raw model message (for a
     prose-extraction fallback) even when structured parsing fails, without
@@ -69,7 +90,7 @@ def get_structured_model(config: LLMConfig, schema: type | dict[str, Any]) -> Ru
     rejects_forced_tools = config.provider == "anthropic" and (config.model or "").startswith(
         NO_FORCED_TOOL_MODEL_PREFIXES
     )
-    method = "json_schema" if config.provider == "ollama" or rejects_forced_tools else "function_calling"
+    method = "function_calling" if config.provider == "anthropic" and not rejects_forced_tools else "json_schema"
     logger.debug("Binding structured output schema=%s method=%s", getattr(schema, "__name__", schema), method)
     return model.with_structured_output(schema, method=method, include_raw=True)
 
@@ -79,8 +100,8 @@ def get_search_model(config: LLMConfig, allowed_domains: Iterable[str] | None = 
 
     For Anthropic: binds the built-in web_search tool (server-side, handled
     by Anthropic's servers — no local tool execution needed).
-    For Ollama: returns a plain model. Use create_search_agent() instead
-    for full tool-calling search via SearXNG.
+    For other providers: returns a plain model. Use create_search_agent()
+    instead for full tool-calling search via SearXNG.
     """
     model = get_chat_model(config)
     if config.provider == "anthropic":
@@ -95,14 +116,15 @@ def get_search_model(config: LLMConfig, allowed_domains: Iterable[str] | None = 
 
 
 def create_search_agent(config: LLMConfig) -> CompiledStateGraph:
-    """Create a ReAct search agent for Ollama with SearXNG tool.
+    """Create a ReAct search agent with the SearXNG tool (non-Anthropic providers).
 
     Returns a compiled LangGraph agent that accepts {"messages": [...]}
     and returns {"messages": [...]}.  The model decides when to call
     the SearXNG search tool, mirroring how Anthropic's built-in
     web_search works server-side.
 
-    Only meaningful for Ollama — Anthropic uses get_search_model() instead.
+    Only for providers where `uses_local_search` is true — Anthropic uses
+    get_search_model() instead.
     """
     from langchain.agents import create_agent
 
@@ -110,5 +132,5 @@ def create_search_agent(config: LLMConfig) -> CompiledStateGraph:
 
     model = get_chat_model(config)
     search_tool = create_searxng_search(config.searxng_url)
-    logger.debug("Creating ReAct search agent (Ollama) with SearXNG, url=%s", config.searxng_url)
+    logger.debug("Creating ReAct search agent (%s) with SearXNG, url=%s", config.provider, config.searxng_url)
     return create_agent(model, tools=[search_tool])

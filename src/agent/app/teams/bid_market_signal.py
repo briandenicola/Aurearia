@@ -16,7 +16,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import END, StateGraph
 from pydantic import ValidationError
 
-from app.llm.provider import create_search_agent, get_chat_model
+from app.llm.provider import create_search_agent, get_chat_model, uses_local_search
 from app.llm.retry import ainvoke_with_retry
 from app.models.requests import CoinData, LLMConfig
 from app.models.responses import MarketSignalResponse
@@ -67,13 +67,13 @@ def create_bid_market_signal_team(llm_config: LLMConfig, coin: CoinData):
     coin_desc = build_coin_description(coin)
 
     async def search_node(state: BidMarketSignalState) -> dict:
-        if llm_config.provider == "ollama" and not llm_config.searxng_url:
-            # No grounded search available for Ollama without SearXNG configured — short-circuit
+        if uses_local_search(llm_config) and not llm_config.searxng_url:
+            # No grounded search available without SearXNG configured — short-circuit
             # rather than let the model hallucinate "results" (get_search_model does not
             # actually search for non-Anthropic providers).
             return {"search_results": ""}
 
-        if llm_config.provider == "ollama":
+        if uses_local_search(llm_config):
             search_agent = create_search_agent(llm_config)
             messages = [
                 SystemMessage(content=SEARCH_PROMPT),

@@ -168,3 +168,22 @@ def test_bid_market_signal_ollama_without_searxng_degrades_without_calling_llm(m
     assert resp.status_code == 200
     data = resp.json()
     assert data["degraded"] is True
+
+
+def test_bid_market_signal_openai_compatible_without_searxng_degrades_without_calling_llm(monkeypatch):
+    def _fail_if_called(*_args, **_kwargs):
+        raise AssertionError("should not call the LLM when an OpenAI-compatible model has no SearXNG configured")
+
+    monkeypatch.setattr("app.teams.bid_market_signal.get_chat_model", _fail_if_called)
+    monkeypatch.setattr("app.teams.bid_market_signal.create_search_agent", _fail_if_called)
+
+    resp = client.post(
+        "/api/bid-market-signal",
+        json={
+            "llm": {"provider": "openai_compatible", "model": "qwen3", "base_url": "http://localhost:11434/v1"},
+            "coin": {"id": 1, "name": "Roman Denarius"},
+        },
+        headers=AUTH_HEADERS,
+    )
+    assert resp.status_code == 200
+    assert resp.json()["degraded"] is True
