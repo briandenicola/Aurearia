@@ -124,19 +124,16 @@ func (h *AnalysisHandler) ExtractText(c *gin.Context) {
 		return
 	}
 
-	ollamaURL := h.settingsSvc.GetSetting(services.SettingOllamaURL)
-	ollamaModel := h.settingsSvc.GetSetting(services.SettingOllamaModel)
-	ollamaTimeout, _ := strconv.Atoi(h.settingsSvc.GetSetting(services.SettingOllamaTimeout))
 	customPrompt := h.settingsSvc.GetSetting(services.SettingTextExtractionPrompt)
+	target := h.settingsSvc.ResolveVisionTarget(0, h.logger)
 
-	logger.Debug("extract-text", "Sending to Ollama: URL=%s, Model=%s, Timeout=%ds", ollamaURL, ollamaModel, ollamaTimeout)
+	logger.Debug("extract-text", "Sending to %s: URL=%s, Model=%s", target.Provider, target.URL, target.Model)
 	logger.Debug("extract-text", "Custom extraction prompt: [%s]", customPrompt)
 
-	ollamaSvc := services.NewOllamaService(ollamaURL, ollamaTimeout, h.logger)
-	text, err := ollamaSvc.ExtractTextFromImage(imageData, ollamaModel, customPrompt)
+	text, err := target.Extractor.ExtractTextFromImage(imageData, target.Model, customPrompt)
 	if err != nil {
 		logger.Error("extract-text", "Text extraction failed: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Text extraction failed. Check Ollama configuration."})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Text extraction failed. Check the " + target.Provider + " configuration."})
 		return
 	}
 
@@ -179,7 +176,7 @@ func (h *AnalysisHandler) OllamaStatus(c *gin.Context) {
 // AIStatus checks availability of the currently configured AI provider.
 //
 //	@Summary		Check AI provider status
-//	@Description	Returns whether the configured AI provider (Anthropic or Ollama) is usable for coin analysis.
+//	@Description	Returns whether the configured AI provider (Anthropic, Ollama or an OpenAI-compatible server) is usable for coin analysis. For an OpenAI-compatible server, available means the configured model is listed by its /models endpoint.
 //	@Tags			Analysis
 //	@Produce		json
 //	@Success		200	{object}	AIStatusResponse
@@ -223,13 +220,23 @@ func (h *AnalysisHandler) AIStatus(c *gin.Context) {
 			"model":     ollamaModel,
 			"message":   message,
 		})
+	case services.ProviderOpenAICompatible:
+		target := h.settingsSvc.ResolveVisionTarget(10, h.logger)
+		available, message := target.Extractor.CheckModel(target.Model)
+		logger.Info("ai-status", "OpenAI-compatible available=%v, model=%s, message=%s", available, target.Model, message)
+		c.JSON(http.StatusOK, gin.H{
+			"available": available,
+			"provider":  services.ProviderOpenAICompatible,
+			"model":     target.Model,
+			"message":   message,
+		})
 	default:
 		logger.Info("ai-status", "No AI provider configured")
 		c.JSON(http.StatusOK, gin.H{
 			"available": false,
 			"provider":  "",
 			"model":     "",
-			"message":   "AI provider not configured. Choose Anthropic or Ollama in Admin → AI Configuration.",
+			"message":   "AI provider not configured. Choose Anthropic, Ollama or an OpenAI-compatible server in Admin → AI Configuration.",
 		})
 	}
 }

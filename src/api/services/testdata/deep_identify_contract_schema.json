@@ -132,6 +132,11 @@
             "title": "Api Key",
             "type": "string"
           },
+          "base_url": {
+            "default": "",
+            "title": "Base Url",
+            "type": "string"
+          },
           "model": {
             "default": "",
             "title": "Model",
@@ -150,6 +155,11 @@
             "default": "",
             "title": "Searxng Url",
             "type": "string"
+          },
+          "tools_enabled": {
+            "default": false,
+            "title": "Tools Enabled",
+            "type": "boolean"
           }
         },
         "required": [

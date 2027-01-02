@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   getValuationPrompt: vi.fn(),
   testAnthropicConnection: vi.fn(),
   testSearXNGConnection: vi.fn(),
+  getAIStatus: vi.fn(),
 }))
 
 vi.mock('@/api/client', () => mocks)
@@ -85,6 +86,45 @@ describe('useAdminConfig', () => {
     expect(mocks.testAnthropicConnection).toHaveBeenCalledOnce()
     expect(config.anthropicTestOk.value).toBe(true)
     expect(config.anthropicTestResult.value).toBe('Anthropic key is valid')
+
+    config.cleanup()
+  })
+
+  it('tests the OpenAI-compatible server only with saved settings, and saves its keys', async () => {
+    mocks.getAIStatus.mockResolvedValue({
+      data: { available: true, provider: 'openai_compatible', model: 'qwen2.5-vl', message: "Model 'qwen2.5-vl' is available" },
+    })
+    const config = useAdminConfig()
+    await config.loadSettings()
+
+    config.settings.value.AIProvider = 'openai_compatible'
+    config.settings.value.OpenAICompatURL = 'http://vllm:8000/v1'
+    config.settings.value.OpenAICompatModel = 'qwen2.5-vl'
+    config.settings.value.OpenAICompatToolsEnabled = 'true'
+
+    await config.testOpenaiCompatConn()
+    expect(mocks.getAIStatus).not.toHaveBeenCalled()
+    expect(config.openaiCompatTestOk.value).toBe(false)
+    expect(config.openaiCompatTestResult.value).toBe('Save AI settings before testing the server.')
+
+    await config.saveSettings()
+    const entries = mocks.updateAppSettings.mock.calls[0]?.[0] as Array<{ key: string; value: string }>
+    expect(entries).toEqual(expect.arrayContaining([
+      { key: 'AIProvider', value: 'openai_compatible' },
+      { key: 'OpenAICompatURL', value: 'http://vllm:8000/v1' },
+      { key: 'OpenAICompatModel', value: 'qwen2.5-vl' },
+      { key: 'OpenAICompatToolsEnabled', value: 'true' },
+    ]))
+
+    await config.testOpenaiCompatConn()
+    expect(mocks.getAIStatus).toHaveBeenCalledOnce()
+    expect(config.openaiCompatTestOk.value).toBe(true)
+    expect(config.openaiCompatTestResult.value).toBe("Model 'qwen2.5-vl' is available")
+
+    mocks.getAIStatus.mockRejectedValueOnce(new Error('network'))
+    await config.testOpenaiCompatConn()
+    expect(config.openaiCompatTestOk.value).toBe(false)
+    expect(config.openaiCompatTestResult.value).toBe('Failed to check the OpenAI-compatible server')
 
     config.cleanup()
   })

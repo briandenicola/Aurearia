@@ -209,24 +209,40 @@ def _validate_history_total_chars(history: list["ChatMessage"]) -> list["ChatMes
     return history
 
 
+LLMProvider = Literal["anthropic", "ollama", "openai_compatible"]
+
+
 class LLMConfig(StrictRequestModel):
     """LLM configuration passed per-request from Go."""
 
-    provider: str  # "anthropic" or "ollama"
-    api_key: str = ""  # Anthropic API key (empty for Ollama)
+    provider: str  # one of LLMProvider; unknown values fail in get_chat_model
+    api_key: str = ""  # Anthropic key, or optional bearer key for openai_compatible
     model: str = ""  # Model name
-    ollama_url: str = ""  # Ollama base URL (empty for Anthropic)
-    searxng_url: str = ""  # SearXNG URL (for Ollama web search)
+    ollama_url: str = ""  # Ollama base URL (ollama only)
+    base_url: str = ""  # OpenAI-compatible base URL, usually ending in /v1 (openai_compatible only)
+    searxng_url: str = ""  # SearXNG URL for web search (ollama and openai_compatible)
+    # OpenAI-compatible servers expose no capability endpoint, so tool support
+    # is an explicit admin setting rather than something we can detect.
+    tools_enabled: bool = False
 
     @model_validator(mode="after")
     def validate_provider_urls(self) -> "LLMConfig":
-        if self.provider != "ollama":
+        if self.provider == "ollama":
+            self.base_url = ""
+            self.tools_enabled = False
+            self.ollama_url = validate_outbound_url(self.ollama_url, "ollama_url")
+            self.searxng_url = validate_outbound_url(self.searxng_url, "searxng_url")
+            return self
+        if self.provider == "openai_compatible":
             self.ollama_url = ""
-            self.searxng_url = ""
+            self.base_url = validate_outbound_url(self.base_url, "base_url")
+            self.searxng_url = validate_outbound_url(self.searxng_url, "searxng_url")
             return self
 
-        self.ollama_url = validate_outbound_url(self.ollama_url, "ollama_url")
-        self.searxng_url = validate_outbound_url(self.searxng_url, "searxng_url")
+        self.ollama_url = ""
+        self.base_url = ""
+        self.searxng_url = ""
+        self.tools_enabled = False
         return self
 
 

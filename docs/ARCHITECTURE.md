@@ -443,9 +443,9 @@ Each team is a LangGraph `StateGraph` with verification stages:
 
 | Function | Returns | Use Case |
 |----------|---------|----------|
-| `get_chat_model()` | `ChatAnthropic` or `ChatOllama` | Nodes that don't need web search |
+| `get_chat_model()` | `ChatAnthropic`, `ChatOllama` or `ChatOpenAI` (OpenAI-compatible `base_url`) | Nodes that don't need web search |
 | `get_search_model()` | Chat model with `web_search` tool bound | Nodes that need web search |
-| `create_search_agent()` | ReAct agent with SearXNG tool | Ollama web search (mirrors Anthropic pattern) |
+| `create_search_agent()` | ReAct agent with SearXNG tool | Ollama and OpenAI-compatible web search (mirrors Anthropic pattern); choose it with `uses_local_search()` |
 
 **Provider selection:**
 - **Anthropic:** Claude models. Web search uses Claude's built-in `web_search_20250305` tool via `bind_tools`.

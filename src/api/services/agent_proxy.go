@@ -196,11 +196,14 @@ func truncateLogText(text string, maxLen int) string {
 // --- Request / response types matching the Python agent service ---
 
 type LLMConfig struct {
-	Provider   string `json:"provider"`
-	APIKey     string `json:"api_key,omitempty"`
-	Model      string `json:"model"`
-	OllamaURL  string `json:"ollama_url,omitempty"`
-	SearXNGURL string `json:"searxng_url,omitempty"`
+	Provider  string `json:"provider"`
+	APIKey    string `json:"api_key,omitempty"`
+	Model     string `json:"model"`
+	OllamaURL string `json:"ollama_url,omitempty"`
+	// BaseURL and ToolsEnabled apply to the openai_compatible provider only.
+	BaseURL      string `json:"base_url,omitempty"`
+	SearXNGURL   string `json:"searxng_url,omitempty"`
+	ToolsEnabled bool   `json:"tools_enabled,omitempty"`
 }
 
 type UserContextProxy struct {

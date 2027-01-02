@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **OpenAI-compatible AI provider** — Admin → AI Configuration can now point
+  the app at any server that speaks the OpenAI chat API (vLLM, llama.cpp
+  server, LM Studio, LocalAI or a hosted endpoint): base URL, model, optional
+  API key and timeout. Analysis, search (through SearXNG), text extraction
+  and the provider status check all use it. Coin Copilot runs only after the
+  admin confirms the model supports tool calls. The server's origin must be
+  listed in `AGENT_TRUSTED_OUTBOUND_ORIGINS`. Ollama and Anthropic are
+  unchanged.
+
 - **Year in Review** — Stats now opens a swipeable story of last year's
   collecting: coins added, how the collection grew, the busiest month, top
   rulers, the type, metal and era mix, the first and last coins of the year,

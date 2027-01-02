@@ -132,6 +132,14 @@ async def bind_coin_copilot_model(
     elif config.provider == "anthropic":
         if not config.api_key or not config.model:
             raise CopilotCapabilityError("Anthropic model configuration is incomplete")
+    elif config.provider == "openai_compatible":
+        if not config.model or not config.base_url:
+            raise CopilotCapabilityError("OpenAI-compatible model configuration is incomplete")
+        # No OpenAI-compatible endpoint reports tool support, and a model that
+        # ignores tools would answer without consulting the collection. Fail
+        # closed unless the admin has said the model handles tool calls.
+        if not config.tools_enabled:
+            raise CopilotCapabilityError("OpenAI-compatible model is not marked as supporting tools")
     else:
         raise CopilotCapabilityError("Unsupported Coin Copilot provider")
 

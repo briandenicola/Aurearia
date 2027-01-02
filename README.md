@@ -18,7 +18,7 @@
 
 **For collectors who want:**
 - 🏛️ Detailed numismatic records with provenance, images, and structured references
-- 🤖 AI-powered analysis of coin photos (Claude or self-hosted Ollama)
+- 🤖 AI-powered analysis of coin photos (Claude, self-hosted Ollama or any OpenAI-compatible server)
 - 🔍 Smart discovery tools for finding, tracking, and monitoring coins
 - 📊 Rich portfolio analytics with value trends and gap analysis
 - 🤝 Social features to follow collectors and share curated collections
@@ -39,7 +39,7 @@ Organize coins with rich metadata: denomination, ruler, material, weight, inscri
 **Quick Capture** — Save sparse mobile/PWA intake drafts with photos or notes, resume/edit/discard them later, and explicitly promote a completed draft into exactly one normal collection coin without affecting collection, wishlist, sold, stats, or health counts before promotion. **[Learn more →](docs/quick-capture.md)**
 
 ### 🤖 AI-Powered Analysis
-**Obverse & Reverse Analysis** — Upload coin photos for AI inspection with condition assessment, grade estimates, historical context, and market insights. Supports Anthropic Claude or self-hosted Ollama vision models.
+**Obverse & Reverse Analysis** — Upload coin photos for AI inspection with condition assessment, grade estimates, historical context, and market insights. Supports Anthropic Claude, self-hosted Ollama, or any OpenAI-compatible server (vLLM, llama.cpp, LM Studio) with a vision model.
 
 **Deep Analysis** — Optionally send obverse/reverse photos, notes, and ephemeral hint images through a resumable background workflow. The router combines image evidence with available authority providers, streams replayable progress, and produces a cited report plus an editable proposal that is never written without confirmation. Numista and Nomisma-backed OCRE evidence are supported; NGC is link-out only and automated RPC research is paused. **[Learn more →](docs/features/deep-analysis.md)**
 

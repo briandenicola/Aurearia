@@ -114,6 +114,13 @@ The provider is selected per-request via `LLMConfig` passed from the Go API (con
 |---|---|---|
 | **Anthropic** | Claude via `ChatAnthropic` | Claude's built-in `web_search_20250305` tool (via `get_search_model()`) |
 | **Ollama** | Self-hosted models via `ChatOllama` | `langchain.agents.create_agent` with SearXNG tool |
+| **OpenAI-compatible** | Any server speaking the OpenAI chat API (vLLM, llama.cpp server, LM Studio, LocalAI, hosted endpoints) via `ChatOpenAI` with `base_url` | `langchain.agents.create_agent` with SearXNG tool |
+
+Every outbound provider URL (`ollama_url`, `base_url`, `searxng_url`) must be listed in `AGENT_TRUSTED_OUTBOUND_ORIGINS`, or the request is rejected.
+
+OpenAI-compatible servers report no model capabilities, so Coin Copilot runs only when the admin turns on **tools supported** for the model; otherwise the capability check fails closed. Structured output uses the server's JSON-schema mode, which varies by server, so callers must handle `parsing_error`.
+
+Branch on `uses_local_search(config)` rather than on a provider name when choosing between server-side search and the SearXNG agent.
 
 Use `get_search_model()` from `app/llm/provider.py` for any agent node that needs web search. Use `get_chat_model()` for nodes that don't search. Anthropic's web search tool is **not** available by default on `ChatAnthropic` — it must be bound via `get_search_model()`.
 
@@ -127,6 +134,7 @@ Use `get_search_model()` from `app/llm/provider.py` for any agent node that need
 | `langchain` | Base LLM abstractions |
 | `langchain-anthropic` | Anthropic/Claude provider |
 | `langchain-ollama` | Ollama self-hosted provider |
+| `langchain-openai` | OpenAI-compatible provider (capped below 1.7 to stay on the current `langchain-core`) |
 | `langchain-community` | Community tools and integrations |
 | `httpx` | Async HTTP client |
 | `pydantic` / `pydantic-settings` | Request/response schemas and config |

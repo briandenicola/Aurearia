@@ -21,7 +21,7 @@
 
       <div class="form-group">
         <label class="form-label">AI Provider</label>
-        <div class="mt-2 grid gap-4 md:grid-cols-2">
+        <div class="mt-2 grid gap-4 md:grid-cols-3">
           <label
             class="flex cursor-pointer flex-col gap-1 rounded-sm border-2 border-border-subtle bg-surface px-4 py-4 transition-colors hover:border-gold focus-within:outline-2 focus-within:outline-gold focus-within:outline-offset-2"
             :class="settings.AIProvider === 'anthropic' ? 'border-gold bg-gold/8' : ''"
@@ -37,6 +37,14 @@
             <input v-model="settings.AIProvider" class="sr-only" type="radio" value="ollama" />
             <span class="text-base font-semibold text-text-primary">Ollama</span>
             <span class="text-chip text-text-secondary">Self-hosted models. Requires SearXNG for web search.</span>
+          </label>
+          <label
+            class="flex cursor-pointer flex-col gap-1 rounded-sm border-2 border-border-subtle bg-surface px-4 py-4 transition-colors hover:border-gold focus-within:outline-2 focus-within:outline-gold focus-within:outline-offset-2"
+            :class="settings.AIProvider === 'openai_compatible' ? 'border-gold bg-gold/8' : ''"
+          >
+            <input v-model="settings.AIProvider" class="sr-only" type="radio" value="openai_compatible" />
+            <span class="text-base font-semibold text-text-primary">OpenAI-compatible</span>
+            <span class="text-chip text-text-secondary">vLLM, llama.cpp, LM Studio or any OpenAI-style server. Requires SearXNG for web search.</span>
           </label>
         </div>
         <p
@@ -89,23 +97,9 @@
           <input v-model="settings.OllamaTimeout" class="form-input" type="number" min="10" max="1800" step="10" />
           <span class="mt-1 block text-sm text-text-muted">Time limit for AI analysis calls. Default: 300 (5 minutes)</span>
         </div>
-        <div class="form-group">
-          <label class="form-label">SearXNG URL</label>
-          <input v-model="settings.SearXNGURL" class="form-input" placeholder="http://localhost:8888" />
-          <span class="mt-1 block text-sm text-text-muted">Required for web search features (coin search, coin shows, valuations).</span>
-          <p
-            v-if="settings.AIProvider === 'ollama' && !settings.SearXNGURL"
-            class="mt-2 rounded-sm border border-status-warning-border bg-status-warning-bg px-3 py-2 text-body text-warning"
-          >
-            Web search features require a SearXNG instance. Configure the URL or switch to Anthropic.
-          </p>
-        </div>
         <div class="mb-2 mt-3 flex flex-wrap gap-2">
           <button type="button" class="btn btn-secondary btn-sm" :disabled="ollamaTesting" @click="testOllamaConnection">
             {{ ollamaTesting ? 'Testing...' : 'Test Ollama' }}
-          </button>
-          <button v-if="settings.SearXNGURL" type="button" class="btn btn-secondary btn-sm" :disabled="searxngTesting" @click="testSearxngConn">
-            {{ searxngTesting ? 'Testing...' : 'Test SearXNG' }}
           </button>
         </div>
         <div
@@ -116,9 +110,78 @@
           <span class="text-label">{{ ollamaTestOk ? '&#x25CF;' : '&#x25CF;' }}</span>
           {{ ollamaTestResult }}
         </div>
+      </template>
+
+      <template v-if="settings.AIProvider === 'openai_compatible'">
+        <div class="form-group">
+          <label class="form-label" for="openai-compat-url">Base URL</label>
+          <input id="openai-compat-url" v-model="settings.OpenAICompatURL" class="form-input" placeholder="http://localhost:8000/v1" />
+          <span class="mt-1 block text-sm text-text-muted">The API root, usually ending in /v1. Add this origin to the agent's AGENT_TRUSTED_OUTBOUND_ORIGINS.</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="openai-compat-model">Model</label>
+          <input id="openai-compat-model" v-model="settings.OpenAICompatModel" class="form-input" placeholder="qwen2.5-vl-7b-instruct" />
+          <span class="mt-1 block text-sm text-text-muted">The model name the server lists. Use a vision model so image analysis and text extraction work.</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="openai-compat-key">API Key (optional)</label>
+          <input id="openai-compat-key" v-model="settings.OpenAICompatAPIKey" class="form-input" type="password" placeholder="Leave blank if the server needs none" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="openai-compat-timeout">Request Timeout (seconds)</label>
+          <input id="openai-compat-timeout" v-model="settings.OpenAICompatTimeout" class="form-input" type="number" min="10" max="1800" step="10" />
+          <span class="mt-1 block text-sm text-text-muted">Time limit for text extraction calls. Default: 300 (5 minutes)</span>
+        </div>
+        <div class="flex items-center justify-between gap-4 rounded-sm border border-border-subtle bg-surface p-4">
+          <div>
+            <p class="m-0 text-base font-semibold text-text-primary">Model supports tool calls</p>
+            <p class="mb-0 mt-1 text-sm text-text-muted">
+              Required for Coin Copilot. OpenAI-compatible servers do not report this, so Copilot stays off until you confirm the model handles tool calls.
+            </p>
+          </div>
+          <BaseToggle
+            name="OpenAICompatToolsEnabled"
+            label="Model supports tool calls"
+            :model-value="settings.OpenAICompatToolsEnabled === 'true'"
+            @update:model-value="settings.OpenAICompatToolsEnabled = $event ? 'true' : 'false'"
+          />
+        </div>
+        <div class="mb-2 mt-3 flex flex-wrap gap-2">
+          <button type="button" class="btn btn-secondary btn-sm" :disabled="openaiCompatTesting" @click="testOpenaiCompatConn">
+            {{ openaiCompatTesting ? 'Testing...' : 'Test Server' }}
+          </button>
+        </div>
+        <div
+          v-if="openaiCompatTestResult"
+          class="flex items-center gap-2 rounded-sm border px-3 py-[0.6rem] text-body"
+          :class="openaiCompatTestOk ? 'border-status-success-border bg-status-success-tint text-gain' : 'border-status-error-border bg-status-error-tint text-loss'"
+          data-testid="openai-compat-test-result"
+        >
+          <span class="text-label">&#x25CF;</span>
+          {{ openaiCompatTestResult }}
+        </div>
+      </template>
+
+      <template v-if="settings.AIProvider === 'ollama' || settings.AIProvider === 'openai_compatible'">
+        <div class="form-group">
+          <label class="form-label">SearXNG URL</label>
+          <input v-model="settings.SearXNGURL" class="form-input" placeholder="http://localhost:8888" />
+          <span class="mt-1 block text-sm text-text-muted">Required for web search features (coin search, coin shows, valuations).</span>
+          <p
+            v-if="!settings.SearXNGURL"
+            class="mt-2 rounded-sm border border-status-warning-border bg-status-warning-bg px-3 py-2 text-body text-warning"
+          >
+            Web search features require a SearXNG instance. Configure the URL or switch to Anthropic.
+          </p>
+        </div>
+        <div v-if="settings.SearXNGURL" class="mb-2 flex flex-wrap gap-2">
+          <button type="button" class="btn btn-secondary btn-sm" :disabled="searxngTesting" @click="testSearxngConn">
+            {{ searxngTesting ? 'Testing...' : 'Test SearXNG' }}
+          </button>
+        </div>
         <div
           v-if="searxngTestResult"
-          class="mt-3 flex items-center gap-2 rounded-sm border px-3 py-[0.6rem] text-body"
+          class="flex items-center gap-2 rounded-sm border px-3 py-[0.6rem] text-body"
           :class="searxngTestOk ? 'border-status-success-border bg-status-success-tint text-gain' : 'border-status-error-border bg-status-error-tint text-loss'"
         >
           <span class="text-label">{{ searxngTestOk ? '&#x25CF;' : '&#x25CF;' }}</span>
@@ -256,6 +319,9 @@ defineProps<{
   searxngTesting: boolean
   searxngTestResult: string
   searxngTestOk: boolean
+  openaiCompatTesting: boolean
+  openaiCompatTestResult: string
+  openaiCompatTestOk: boolean
   coinSearchPromptDefault: string
   coinShowsPromptDefault: string
   valuationPromptDefault: string
@@ -266,6 +332,7 @@ const emit = defineEmits<{
   testAnthropicConn: []
   testOllamaConnection: []
   testSearxngConn: []
+  testOpenaiCompatConn: []
 }>()
 
 function saveSettings() {
@@ -279,5 +346,8 @@ function testOllamaConnection() {
 }
 function testSearxngConn() {
   emit('testSearxngConn')
+}
+function testOpenaiCompatConn() {
+  emit('testOpenaiCompatConn')
 }
 </script>

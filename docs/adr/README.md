@@ -87,5 +87,6 @@ in ADR 0001 without rewriting its accepted body.
 | 0022 | [Validate Once and Promote Verified Content](0022-validate-once-promote-verified-content.md) | 2026-10-16 | Proposed |
 | 0023 | [Private Original Attribution-Card Images](0023-private-attribution-card-images.md) | 2026-10-17 | Proposed |
 | 0024 | [Proportional Governance](0024-proportional-governance.md) | 2026-10-19 | Accepted |
+| 0025 | [OpenAI-Compatible Inference Provider](0025-openai-compatible-provider.md) | 2027-01-02 | Proposed |
 
 [nygard]: https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions

@@ -65,6 +65,9 @@
           :searxng-testing="searxngTesting"
           :searxng-test-result="searxngTestResult"
           :searxng-test-ok="searxngTestOk"
+          :openai-compat-testing="openaiCompatTesting"
+          :openai-compat-test-result="openaiCompatTestResult"
+          :openai-compat-test-ok="openaiCompatTestOk"
           :coin-search-prompt-default="coinSearchPromptDefault"
           :coin-shows-prompt-default="coinShowsPromptDefault"
           :valuation-prompt-default="valuationPromptDefault"
@@ -72,6 +75,7 @@
           @test-anthropic-conn="testAnthropicConn"
           @test-ollama-connection="testOllamaConnection"
           @test-searxng-conn="testSearxngConn"
+          @test-openai-compat-conn="testOpenaiCompatConn"
         />
 
         <!-- System Tab -->
@@ -386,6 +390,7 @@ const {
   availSettingsMsg, availSettingsError, auctionSettingsMsg, auctionSettingsError, alertReminderSettingsMsg, alertReminderSettingsError, watchBidDigestSettingsMsg, watchBidDigestSettingsError, healthSettingsMsg, healthSettingsError, valSettingsMsg, valSettingsError,
   loadSettings, saveSettings,
   testOllamaConnection, testAnthropicConn, testSearxngConn,
+  openaiCompatTesting, openaiCompatTestResult, openaiCompatTestOk, testOpenaiCompatConn,
   cleanup: cleanupAdminConfig,
 } = useAdminConfig()
 
