@@ -40,6 +40,13 @@ directory name in the same process as each script invocation. Do not run the
 branch-creating script implicitly. Follow `.github/agents/speckit.specify.agent.md`
 for its existing dry-run/manual-file preparation path.
 
+To release, open a pull request from `beta` itself into `main` and merge it
+with a merge commit. The release re-tags the images already built for that
+`beta` commit, so a pull request into `main` from any other branch has nothing
+to publish; `promotion-guard.yml` fails it. Resolve conflicts on `beta` first.
+Dependabot security updates always open against `main`: change their base to
+`beta` before merging.
+
 Implemented, verified, accepted, and released are distinct states. Preserve
 review restrictions and record the tested/reviewed commit or tree. Green CI
 does not authorize a beta-to-main merge or release.

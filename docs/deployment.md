@@ -538,6 +538,8 @@ Pushover, uptime monitors, a lightweight log scraper, or the host provider's ale
 - `docker-publish-beta.yml` builds and pushes images on every push to `beta`.
 - `docker-publish.yml` re-tags the beta images as `latest` on every push to
   `main`, behind the `release` environment approval.
+- `promotion-guard.yml` fails any pull request into `main` whose head is not
+  this repository's `beta`, since only a merge of `beta` has images to re-tag.
 - `security-scan.yml` runs Gitleaks on pull requests, and the dependency, image
   and race-detector scans weekly or on manual dispatch. `codeql.yml` runs weekly.
 

@@ -121,6 +121,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Releases from the wrong branch** — A pull request into `main` from a
+  branch other than `beta` merged a commit with no built image, so the
+  release failed with "not found" and `latest` was not updated. The new
+  Promotion Guard check fails such pull requests before they are merged.
+
 - **Add from URL reads the whole listing on vCoins and other ASP.NET sites** —
   these sites wrap the entire page in one form, which the page cleaner
   discarded, so proposals lost the full description, grade, references and
