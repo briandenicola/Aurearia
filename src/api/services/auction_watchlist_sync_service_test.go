@@ -827,7 +827,7 @@ func TestAuctionWatchlistSyncService_NumisBidsNeverReportsOutbid(t *testing.T) {
 			w.Write([]byte(`{"status":"success"}`))
 		case "/watchlist":
 			w.Write([]byte(`<div class="heading"><b>My Watch List</b></div>
-<div class="togglewatch" id="10749">Test House Sale (20 Apr 2027)</div>
+<div class="togglewatch" id="10749">Test House Sale (` + numisbidsFixtureSaleDate() + `)</div>
 <div class="browse 10749 watch9900001" style="height: 360px;">
   <span class="lot"><a href="/sale/10749/lot/10003">Lot 10003</a></span>
   <span class="summary"><a href="/sale/10749/lot/10003">GREEK Coin</a></span>
@@ -896,4 +896,10 @@ func TestAuctionWatchlistSyncService_NumisBidsNeverReportsOutbid(t *testing.T) {
 // fixed date turns every lot "Closed" once that date passes.
 func cngFixtureEndTime() string {
 	return time.Now().UTC().Add(30 * 24 * time.Hour).Truncate(time.Second).Format(time.RFC3339)
+}
+
+// numisbidsFixtureSaleDate keeps the NumisBids fixture sale in the future,
+// in the "2 Jan 2006" form the watchlist parser reads.
+func numisbidsFixtureSaleDate() string {
+	return time.Now().UTC().Add(30 * 24 * time.Hour).Format("2 Jan 2006")
 }
