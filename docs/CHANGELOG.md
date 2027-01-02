@@ -119,6 +119,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   are now dropped. A schema.org product price and availability are also passed
   to extraction as plain lines, so the listed price and currency are captured.
 
+- **January 2027 Go standard-library advisories** — Go 1.26.12 (go.mod and
+  the pinned `golang:1.26.12-alpine` builder) fixes GO-2026-7051 and
+  GO-2026-7052 in `net/http`'s HTTP/2 code, which the API reaches through
+  Server-Sent Events and its agent client. No code changes.
+
 - **November 2026 Go standard-library advisory** — Go 1.26.11 (go.mod and the
   pinned `golang:1.26.11-alpine` builder) fixes GO-2026-6859, an HTTP/1 server
   crash from a `MaxBytesReader` header race in `net/http`, which every API
