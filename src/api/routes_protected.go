@@ -195,6 +195,7 @@ func registerProtectedRoutes(api *gin.RouterGroup, d *appDeps) {
 		timeMachineHandler := handlers.NewTimeMachineHandler(d.timeMachineSvc)
 		protected.GET("/stats/time-machine", timeMachineHandler.GetSnapshot)
 		protected.GET("/stats/time-machine/bounds", timeMachineHandler.GetBounds)
+		protected.GET("/stats/year-in-review", handlers.NewYearInReviewHandler(d.yearInReviewSvc).Get)
 		protected.GET("/stats/distribution", coinHandler.Distribution)
 		protected.GET("/stats/investment-breakdown", coinHandler.InvestmentBreakdown)
 		protected.GET("/value-history", coinHandler.ValueHistory)

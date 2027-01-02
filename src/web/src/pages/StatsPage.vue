@@ -22,6 +22,18 @@
       </div>
 
       <template v-else>
+        <router-link
+          to="/stats/year-in-review"
+          class="card flex items-center justify-between gap-4 no-underline transition hover:border-border-accent"
+          data-testid="year-in-review-link"
+        >
+          <div>
+            <p class="section-label m-0">Year in Review</p>
+            <p class="m-0 text-lg text-text-primary">Your {{ recapYear }} in coins</p>
+          </div>
+          <Sparkles :size="22" class="shrink-0 text-gold" />
+        </router-link>
+
         <section id="summary" aria-label="Summary metrics">
           <StatsSummaryCards :stats="stats" />
         </section>
@@ -78,8 +90,11 @@ import StatsHeatMap from '@/components/stats/StatsHeatMap.vue'
 import StatsCoinFlowChart from '@/components/stats/StatsCoinFlowChart.vue'
 import { colorForLabel, colorForLabelBackground } from '@/utils/categoryColor'
 import DesktopPageContext from '@/components/DesktopPageContext.vue'
+import { Sparkles } from 'lucide-vue-next'
 
 const store = useCoinsStore()
+// The recap covers the last completed calendar year.
+const recapYear = new Date().getFullYear() - 1
 const stats = computed(() => store.stats)
 const heatMapRef = ref<InstanceType<typeof StatsHeatMap>>()
 

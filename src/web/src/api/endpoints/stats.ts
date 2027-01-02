@@ -10,6 +10,7 @@ import type {
   InvestmentBreakdownDimension,
   InvestmentBreakdownResponse,
   StatsResponse,
+  YearInReview,
 } from '@/types'
 
 export const getEmperorTrackerProgress = () =>
@@ -41,3 +42,7 @@ export const getTimeMachineSnapshot = (date: string) =>
 
 export const getTimeMachineBounds = () =>
   api.get<TimeMachineBounds>('/stats/time-machine/bounds')
+
+// Year in Review (last completed calendar year)
+export const getYearInReview = () =>
+  api.get<YearInReview>('/stats/year-in-review')

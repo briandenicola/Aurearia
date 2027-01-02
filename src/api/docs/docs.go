@@ -17378,6 +17378,43 @@ const docTemplate = `{
                 }
             }
         },
+        "/stats/year-in-review": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Recaps the last completed calendar year of the authenticated user's collection: coins added and sold, month-by-month activity, top rulers, mints, categories, materials and eras, auction outcomes, and one money summary (spend, value change, return). Coins without a purchase date are left out and counted in undatedCoinCount.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Stats"
+                ],
+                "summary": "Get the year in review",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.YearInReview"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/storage-locations": {
             "get": {
                 "security": [
@@ -28140,6 +28177,180 @@ const docTemplate = `{
                 },
                 "value": {
                     "type": "string"
+                }
+            }
+        },
+        "services.YearCoinRef": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "description": "Date is the purchase date (YYYY-MM-DD) for acquisitions.",
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "services.YearCountEntry": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "label": {
+                    "type": "string"
+                }
+            }
+        },
+        "services.YearInReview": {
+            "type": "object",
+            "properties": {
+                "auctionsLost": {
+                    "type": "integer"
+                },
+                "auctionsWon": {
+                    "type": "integer"
+                },
+                "busiestMonth": {
+                    "description": "BusiestMonth is 1-12, or 0 when nothing was added.",
+                    "type": "integer"
+                },
+                "byCategory": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/services.YearCountEntry"
+                    }
+                },
+                "byEra": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/services.YearCountEntry"
+                    }
+                },
+                "byMaterial": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/services.YearCountEntry"
+                    }
+                },
+                "byMonth": {
+                    "description": "ByMonth holds twelve acquisition counts, January first.",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "coinsAdded": {
+                    "type": "integer"
+                },
+                "coinsSold": {
+                    "type": "integer"
+                },
+                "collectionEnd": {
+                    "type": "integer"
+                },
+                "collectionStart": {
+                    "description": "CollectionStart and CollectionEnd count dated coins owned on the last\nday of the previous year and of this year.",
+                    "type": "integer"
+                },
+                "distinctRulers": {
+                    "type": "integer"
+                },
+                "firstAcquisition": {
+                    "$ref": "#/definitions/services.YearCoinRef"
+                },
+                "hasData": {
+                    "description": "HasData is false when the year has no dated acquisitions or sales.",
+                    "type": "boolean"
+                },
+                "latestAcquisition": {
+                    "$ref": "#/definitions/services.YearCoinRef"
+                },
+                "money": {
+                    "$ref": "#/definitions/services.YearInReviewMoney"
+                },
+                "topMints": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/services.YearCountEntry"
+                    }
+                },
+                "topRulers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/services.YearCountEntry"
+                    }
+                },
+                "undatedCoinCount": {
+                    "description": "UndatedCoinCount is how many owned coins have no purchase date and so\nare left out of every figure above.",
+                    "type": "integer"
+                },
+                "year": {
+                    "type": "integer"
+                }
+            }
+        },
+        "services.YearInReviewMoney": {
+            "type": "object",
+            "properties": {
+                "averagePrice": {
+                    "type": "number"
+                },
+                "biggestPurchase": {
+                    "description": "BiggestPurchase is the highest-priced acquisition, nil when none has a price.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/services.YearCoinRef"
+                        }
+                    ]
+                },
+                "biggestPurchasePrice": {
+                    "type": "number"
+                },
+                "investedEnd": {
+                    "description": "InvestedEnd is the cost basis of the coins held at year end.",
+                    "type": "number"
+                },
+                "pricedAcquisitions": {
+                    "description": "PricedAcquisitions is how many acquisitions had a purchase price.",
+                    "type": "integer"
+                },
+                "realizedGain": {
+                    "description": "RealizedGain sums sale price minus purchase price over sales that\nrecorded both; RealizedGainSales counts them.",
+                    "type": "number"
+                },
+                "realizedGainSales": {
+                    "type": "integer"
+                },
+                "returnPercent": {
+                    "description": "ReturnPercent is UnrealizedGain as a percentage of InvestedEnd; nil when\nnothing held at year end has a cost basis.",
+                    "type": "number"
+                },
+                "soldProceeds": {
+                    "type": "number"
+                },
+                "spent": {
+                    "description": "Spent is the summed purchase price of the year's acquisitions.",
+                    "type": "number"
+                },
+                "unrealizedGain": {
+                    "description": "UnrealizedGain is ValueEnd minus InvestedEnd.",
+                    "type": "number"
+                },
+                "valueEnd": {
+                    "type": "number"
+                },
+                "valueStart": {
+                    "description": "ValueStart and ValueEnd are the dated collection's value on the last\nday of the previous year and of this year.",
+                    "type": "number"
+                },
+                "valuesFromPurchasePrice": {
+                    "description": "ValuesFromPurchasePrice counts year-end holdings valued at their purchase\nprice because no valuation was on record, so the UI can say so.",
+                    "type": "integer"
                 }
             }
         }
